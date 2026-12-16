@@ -37,5 +37,5 @@ jobs:
           cp .env.example .env
           php artisan key:generate --ansi
 
-      - name: Run unit tests (Catalog, Dashboard & Customer Inbox contracts)
-        run: php vendor/phpunit/phpunit/phpunit tests/Unit/SpecificationParserTest.php tests/Unit/ProductDescriptionHtmlTest.php tests/Unit/AdminDashboardServiceTest.php tests/Unit/CustomerInboxServiceTest.php
+      - name: Run unit tests (Catalog, Dashboard, Customer Inbox & Cart Recovery contracts)
+        run: php vendor/phpunit/phpunit/phpunit tests/Unit/SpecificationParserTest.php tests/Unit/ProductDescriptionHtmlTest.php tests/Unit/AdminDashboardServiceTest.php tests/Unit/CustomerInboxServiceTest.php tests/Unit/CartRecoveryServiceTest.php
