@@ -256,8 +256,11 @@ Route::post('/payment-transactions/{id}/verify', 'PaymentMethodAdminController@v
 Route::post('/emi-plans', 'SuperAdminController@saveEmiPlan');
 Route::post('/emi-plans/{id}/delete', 'SuperAdminController@deleteEmiPlan');
 Route::get('/abandoned-carts', 'SuperAdminController@abandonedCarts');
-Route::post('/abandoned-carts/{id}/remind', 'SuperAdminController@remindAbandonedCart');
-Route::post('/abandoned-carts/{id}/delete', 'SuperAdminController@deleteAbandonedCart');
+Route::post('/abandoned-carts/remind-eligible', 'SuperAdminController@remindEligibleAbandonedCarts');
+Route::get('/abandoned-carts/{id}', 'SuperAdminController@viewAbandonedCart')->where('id', '[0-9]+');
+Route::post('/abandoned-carts/{id}/email', 'SuperAdminController@updateAbandonedCartEmail')->where('id', '[0-9]+');
+Route::post('/abandoned-carts/{id}/remind', 'SuperAdminController@remindAbandonedCart')->where('id', '[0-9]+');
+Route::post('/abandoned-carts/{id}/delete', 'SuperAdminController@deleteAbandonedCart')->where('id', '[0-9]+');
 Route::get('/sales-reports', 'SuperAdminController@salesReports');
 Route::get('/sales-reports/export', 'SuperAdminController@exportSalesReport');
 Route::get('/marketing-campaigns', 'SuperAdminController@marketingCampaigns');

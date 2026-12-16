@@ -3209,9 +3209,75 @@ class SuperAdminController extends Controller {
     public function saveEmiPlan(Request $request){$this->validate($request,['payment_method_id'=>'required|integer|exists:payment_methods,id','months'=>'required|integer|min:2|max:60','interest_rate'=>'required|numeric|min:0|max:100','processing_fee'=>'nullable|numeric|min:0','minimum_order'=>'nullable|numeric|min:0']);DB::table('emi_plans')->updateOrInsert(['payment_method_id'=>$request->payment_method_id,'months'=>$request->months],['interest_rate'=>$request->interest_rate,'processing_fee'=>$request->processing_fee?:0,'minimum_order'=>$request->minimum_order?:0,'is_active'=>1,'updated_at'=>now(),'created_at'=>now()]);DB::table('payment_methods')->where('id',$request->payment_method_id)->update(['supports_emi'=>1,'updated_at'=>now()]);return Redirect::back()->with('message','EMI plan saved.');}
     public function deleteEmiPlan($id){DB::table('emi_plans')->where('id',$id)->delete();return Redirect::back()->with('message','EMI plan deleted.');}
 
-    public function abandonedCarts(Request $request){$query=DB::table('abandoned_carts')->latest('last_activity_at');if($request->filled('status'))$query->where('status',$request->status);$carts=$query->paginate(30)->appends($request->query());$counts=['active'=>DB::table('abandoned_carts')->where('status','active')->count(),'reminded'=>DB::table('abandoned_carts')->where('status','reminded')->count(),'recovered'=>DB::table('abandoned_carts')->whereIn('status',['recovered','converted'])->count()];return view('admin.admin-pages.abandoned-carts',compact('carts','counts'));}
-    public function remindAbandonedCart($id){$sent=app(\App\Services\CartRecoveryService::class)->remind($id);return Redirect::back()->with($sent?'message':'exception',$sent?'Reminder processed.':'Cart has no recovery email or is no longer active.');}
-    public function deleteAbandonedCart($id){DB::table('abandoned_carts')->where('id',$id)->delete();return Redirect::back()->with('message','Saved cart deleted.');}
+    public function abandonedCarts(Request $request, \App\Services\CartRecoveryService $recovery)
+    {
+        $this->authCheck();
+        $data = $recovery->buildAdminList($request, (array) session('admin_permissions', []));
+
+        return view('admin.admin-pages.abandoned-carts', $data);
+    }
+
+    public function viewAbandonedCart(Request $request, $id, \App\Services\CartRecoveryService $recovery)
+    {
+        $this->authCheck();
+        $detail = $recovery->buildCartDetail((int) $id, (array) session('admin_permissions', []));
+        abort_unless($detail !== null, 404);
+
+        return view('admin.admin-pages.abandoned-cart-details', $detail);
+    }
+
+    public function updateAbandonedCartEmail(Request $request, $id, \App\Services\CartRecoveryService $recovery)
+    {
+        $this->authCheck();
+        $this->validate($request, [
+            'email' => 'required|email|max:150',
+            'send_now' => 'nullable|boolean',
+        ]);
+
+        $result = $recovery->updateRecoveryEmail((int) $id, (string) $request->email, $request->boolean('send_now'));
+
+        return Redirect::back()->with($result['ok'] ? 'message' : 'exception', $result['message']);
+    }
+
+    public function remindAbandonedCart(Request $request, $id, \App\Services\CartRecoveryService $recovery)
+    {
+        $this->authCheck();
+        $result = $recovery->sendReminder((int) $id, $request->boolean('retry'));
+
+        return Redirect::back()->with($result['ok'] ? 'message' : 'exception', $result['message']);
+    }
+
+    public function remindEligibleAbandonedCarts(Request $request, \App\Services\CartRecoveryService $recovery)
+    {
+        $this->authCheck();
+        $summary = $recovery->remindEligible();
+        if ($summary['eligible'] === 0) {
+            return Redirect::back()->with('exception', 'No idle carts with recovery emails are eligible right now.');
+        }
+
+        return Redirect::back()->with(
+            'message',
+            sprintf(
+                'Processed %d idle cart reminder(s): sent=%d, not configured=%d, failed=%d.',
+                $summary['processed'],
+                $summary['sent'],
+                $summary['not_configured'],
+                $summary['failed']
+            )
+        );
+    }
+
+    public function deleteAbandonedCart(Request $request, $id)
+    {
+        $this->authCheck();
+        DB::table('abandoned_carts')->where('id', $id)->delete();
+
+        if ($request->input('return_to') === 'list') {
+            return Redirect::to('/abandoned-carts')->with('message', 'Saved cart deleted.');
+        }
+
+        return Redirect::back()->with('message', 'Saved cart deleted.');
+    }
 
     public function salesReports(Request $request)
     {

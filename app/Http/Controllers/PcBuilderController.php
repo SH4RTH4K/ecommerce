@@ -65,6 +65,7 @@ class PcBuilderController extends Controller
         $warnings=$this->compatibilityWarnings($selected,$build,$slots);
         if($warnings)return redirect()->back()->with('error',$warnings[0]);
         $cart=(array)$request->session()->get('cart',[]);foreach($valid as $id)$cart[$id]=min(99,($cart[$id]??0)+1);$request->session()->put('cart',$cart);
+        app(\App\Services\CartRecoveryService::class)->capture($request);
         return redirect()->route('cart.index')->with('success','Your PC build was added to the cart.');
     }
 

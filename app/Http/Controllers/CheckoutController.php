@@ -32,6 +32,10 @@ class CheckoutController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('email')) {
+            app(\App\Services\CartRecoveryService::class)->captureEmail($request, (string) $request->email);
+        }
+
         $this->validate($request,['customer_name'=>'required|max:120','phone'=>'required|max:30','address'=>'required|max:1000','email'=>'nullable|email|max:150','payment_method_id'=>'required|integer|exists:payment_methods,id','emi_plan_id'=>'nullable|integer|exists:emi_plans,id','delivery_zone_id'=>'required|integer|exists:delivery_zones,id','payment_transaction_id'=>'nullable|string|max:150','payment_sender_number'=>'nullable|string|max:40','payment_proof'=>'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:4096']);
         $items=$this->items($request);
         if($items->isEmpty()) return redirect()->route('cart.index');
@@ -108,7 +112,7 @@ class CheckoutController extends Controller
         app(\App\Services\WebhookService::class)->dispatch('order.created',['order_id'=>$placedOrder->id,'order_number'=>$placedOrder->order_number,'total'=>(float)$placedOrder->total,'status'=>$placedOrder->status]);
 
         $request->session()->forget('cart');
-        app(\App\Services\CartRecoveryService::class)->capture($request);
+        app(\App\Services\CartRecoveryService::class)->markConverted($request, (int) $id);
         $request->session()->put('last_order_id',$id);
         return redirect()->route('checkout.success',$id);
     }
