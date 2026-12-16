@@ -85,6 +85,66 @@ SPEC;
         $this->assertSame('88 x 88.2 x 119mm', $result['Physical Specification']['Dimension']);
     }
 
+    public function test_editor_formatter_eliminates_leading_spaces_and_round_trips_multiline_values_losslessly(): void
+    {
+        $specifications = [
+            'Camera Feature' => [
+                'Image Sensor' => '1/2.9" Progressive Scan CMOS',
+                'IR Distance' => 'Up to 30m',
+            ],
+            'Network & Connectivity' => [
+                'Others' => "Flash: 128Mbit (16MB)\nDDR: 1Gbit (128MB)\nAP pairing",
+                'Port Count' => '0',
+            ],
+            'Warranty' => [
+                'Warranty' => '01-year Warranty',
+            ],
+        ];
+
+        $formatted = format_specifications_for_editor($specifications);
+
+        $expected = <<<'SPEC'
+[Camera Feature]
+Image Sensor: 1/2.9" Progressive Scan CMOS
+IR Distance: Up to 30m
+
+[Network & Connectivity]
+Others: Flash: 128Mbit (16MB)
+    DDR: 1Gbit (128MB)
+    AP pairing
+Port Count: 0
+
+[Warranty]
+Warranty: 01-year Warranty
+SPEC;
+
+        $this->assertSame($expected, $formatted);
+        $this->assertStringNotContainsString("\n ", str_replace("\n    ", '', $formatted));
+        $this->assertSame($specifications, $this->parse($formatted));
+    }
+
+    public function test_editor_formatter_supports_flat_specifications_and_json_strings(): void
+    {
+        $flatJson = json_encode([
+            'Data Rate' => "867Mbps (5GHz)\nCompatible with 802.11ac",
+            'Others' => "Flash: 128Mbit\nDDR: 1Gbit",
+        ]);
+
+        $formatted = format_specifications_for_editor($flatJson);
+
+        $expected = <<<'SPEC'
+Data Rate: 867Mbps (5GHz)
+    Compatible with 802.11ac
+Others: Flash: 128Mbit
+    DDR: 1Gbit
+SPEC;
+
+        $this->assertSame($expected, $formatted);
+        $this->assertSame(json_decode($flatJson, true), $this->parse($formatted));
+        $this->assertSame('', format_specifications_for_editor([]));
+        $this->assertSame('', format_specifications_for_editor(null));
+    }
+
     private function parse(string $input): array
     {
         $method = (new \ReflectionClass(SuperAdminController::class))
