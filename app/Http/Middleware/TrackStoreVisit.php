@@ -10,7 +10,7 @@ class TrackStoreVisit
     public function handle($request, Closure $next)
     {
         $response=$next($request);
-        $excluded=$request->session()->has('admin_id') || !$request->isMethod('get') || $request->ajax() || $response->getStatusCode()>=400 || $request->is('admin*','dashboard','manage-*','add-*','edit-*','inventory*','catalog-attributes*','delivery-zones*','coupons*','customer-inbox*','service-claims*','stock-alerts*','payment-methods*','abandoned-carts*','sales-reports*','admin-notifications*','site-customization*','login','register','password/*');
+        $excluded=$request->session()->has('admin_id') || !$request->isMethod('get') || $request->ajax() || $response->getStatusCode()>=400 || $request->is('admin*','dashboard','manage-*','add-*','edit-*','inventory*','catalog-attributes*','delivery-zones*','coupons*','customer-inbox*','service-claims*','stock-alerts*','payment-methods*','abandoned-carts*','sales-reports*','admin-notifications*','site-customization*','login','register','password/*','sitemap.xml','robots.txt','favicon*','manifest.json','*.xml');
         if($excluded || !Schema::hasTable('visitor_sessions')) return $response;
         try {
             $key=$request->session()->get('visitor_key');

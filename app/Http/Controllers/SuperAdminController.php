@@ -143,37 +143,13 @@ class SuperAdminController extends Controller {
      *
      * @return \Illuminate\Http\Response
      */
-    public function index() {
+    public function index(Request $request, \App\Services\AdminDashboardService $dashboard)
+    {
         $this->authCheck();
-        $today=date('Y-m-d');$yesterday=date('Y-m-d',strtotime('-1 day'));
-        $stats = [
-            'orders' => DB::table('orders')->count(),
-            'pending_orders' => DB::table('orders')->whereIn('status',['pending','confirmed','processing'])->count(),
-            'today_orders' => DB::table('orders')->whereDate('created_at',date('Y-m-d'))->count(),
-            'revenue' => DB::table('orders')->where('status','<>','cancelled')->sum('total'),
-            'products' => DB::table('product')->whereNull('deleted_at')->where('publication_status',1)->count(),
-            'low_stock' => DB::table('product')->whereNull('deleted_at')->where('stock_tracking',1)->where('stock_quantity','<=',5)->count(),
-            'support' => DB::table('support_requests')->whereIn('status',['new','in_progress'])->count(),
-            'feedback' => DB::table('product_reviews')->where('is_approved',0)->count() + DB::table('product_questions')->where('is_approved',0)->count(),
-            'customers' => DB::table('users')->count(),
-            'today_customers' => DB::table('users')->whereDate('created_at',$today)->count(),
-            'total_visits' => DB::table('page_visits')->count(),
-            'unique_visitors' => DB::table('visitor_sessions')->count(),
-            'active_visitors' => DB::table('visitor_sessions')->where('last_seen_at','>=',now()->subMinutes(5))->count(),
-            'today_visits' => DB::table('page_visits')->whereDate('visited_at',$today)->count(),
-            'today_unique' => DB::table('visitor_sessions')->whereDate('last_seen_at',$today)->count(),
-            'today_revenue' => DB::table('orders')->whereDate('created_at',$today)->where('status','<>','cancelled')->sum('total'),
-            'open_claims' => DB::table('service_claims')->whereNotIn('status',['completed','rejected'])->count(),
-        ];
-        $yesterdayVisits=DB::table('page_visits')->whereDate('visited_at',$yesterday)->count();$stats['visit_change']=$yesterdayVisits?round((($stats['today_visits']-$yesterdayVisits)/$yesterdayVisits)*100,1):($stats['today_visits']?100:0);$stats['conversion_rate']=$stats['unique_visitors']?round(($stats['orders']/$stats['unique_visitors'])*100,2):0;
-        $recentOrders = DB::table('orders')->latest()->limit(8)->get();
-        $lowStockProducts = DB::table('product')->whereNull('deleted_at')->where('stock_tracking',1)->where('stock_quantity','<=',5)->orderBy('stock_quantity')->limit(8)->get();
-        $topProducts = DB::table('order_items')->select('product_name',DB::raw('SUM(quantity) as units'),DB::raw('SUM(subtotal) as sales'))->groupBy('product_name')->orderByDesc('units')->limit(5)->get();
-        $trafficTrend=DB::table('page_visits')->where('visited_at','>=',now()->subDays(6)->startOfDay())->selectRaw('DATE(visited_at) visit_date, COUNT(*) visits, COUNT(DISTINCT visitor_session_id) visitors')->groupBy(DB::raw('DATE(visited_at)'))->orderBy('visit_date')->get();
-        $popularPages=DB::table('page_visits')->select('path',DB::raw('COUNT(*) visits'),DB::raw('COUNT(DISTINCT visitor_session_id) visitors'))->groupBy('path')->orderByDesc('visits')->limit(8)->get();
-        $currentVisitors=DB::table('visitor_sessions')->where('last_seen_at','>=',now()->subMinutes(5))->latest('last_seen_at')->limit(10)->get();
-        $recentCustomers=DB::table('users')->latest()->limit(6)->get();
-        return view('admin.admin-pages.admin-home',compact('stats','recentOrders','lowStockProducts','topProducts','trafficTrend','popularPages','currentVisitors','recentCustomers'));
+        $permissions = (array) session('admin_permissions', []);
+        $payload = $dashboard->build($request, $permissions);
+
+        return view('admin.admin-pages.admin-home', $payload);
     }
 
     /**
@@ -2874,40 +2850,52 @@ class SuperAdminController extends Controller {
         app(MediaLifecycleService::class)->deletePath($path, 'Banner image removed.');
     }
 
-    public function customerInbox()
+    public function customerInbox(Request $request, \App\Services\CustomerInboxService $inbox)
     {
         $this->authCheck();
-        $reviews = DB::table('product_reviews')->join('product','product_reviews.product_id','=','product.id')->select('product_reviews.*','product.product_name')->latest('product_reviews.created_at')->get();
-        $questions = DB::table('product_questions')->join('product','product_questions.product_id','=','product.id')->select('product_questions.*','product.product_name')->latest('product_questions.created_at')->get();
-        $supportRequests = DB::table('support_requests')->latest()->get();
-        return view('admin.admin-pages.customer-inbox', compact('reviews','questions','supportRequests'));
+        $permissions = (array) session('admin_permissions', []);
+        $data = $inbox->buildInboxData($request, $permissions);
+
+        return view('admin.admin-pages.customer-inbox', $data);
     }
 
-    public function moderateReview(Request $request, $id)
+    public function moderateReview(Request $request, $id, \App\Services\CustomerInboxService $inbox)
     {
         $this->authCheck();
-        if ($request->action === 'delete') DB::table('product_reviews')->where('id',$id)->delete();
-        else DB::table('product_reviews')->where('id',$id)->update(['is_approved'=>$request->action === 'approve' ? 1 : 0,'updated_at'=>now()]);
-        return Redirect::to('/customer-inbox')->with('message','Review updated.');
+        $this->validate($request, ['action' => 'required|in:approve,hide,delete']);
+        $result = $inbox->moderateReview((int) $id, (string) $request->action);
+
+        return Redirect::to($inbox->returnRedirectUrl($request))
+            ->with($result['ok'] ? 'message' : 'exception', $result['message']);
     }
 
-    public function answerQuestion(Request $request, $id)
+    public function answerQuestion(Request $request, $id, \App\Services\CustomerInboxService $inbox)
     {
         $this->authCheck();
-        if ($request->action === 'delete') DB::table('product_questions')->where('id',$id)->delete();
-        else {
-            $this->validate($request,['answer'=>'required|min:2|max:3000']);
-            DB::table('product_questions')->where('id',$id)->update(['answer'=>$request->answer,'is_approved'=>1,'answered_at'=>now(),'updated_at'=>now()]);
-        }
-        return Redirect::to('/customer-inbox')->with('message','Question updated.');
+        $this->validate($request, [
+            'action' => 'required|in:answer,hide,publish,delete',
+            'answer' => 'required_if:action,answer|nullable|string|min:2|max:3000',
+        ]);
+        $result = $inbox->answerQuestion((int) $id, (string) $request->action, $request->answer);
+
+        return Redirect::to($inbox->returnRedirectUrl($request))
+            ->with($result['ok'] ? 'message' : 'exception', $result['message']);
     }
 
-    public function updateSupportRequest(Request $request, $id)
+    public function updateSupportRequest(Request $request, $id, \App\Services\CustomerInboxService $inbox)
     {
         $this->authCheck();
-        $this->validate($request,['status'=>'required|in:new,in_progress,resolved','admin_note'=>'nullable|max:3000']);
-        DB::table('support_requests')->where('id',$id)->update(['status'=>$request->status,'admin_note'=>$request->admin_note,'updated_at'=>now()]);
-        return Redirect::to('/customer-inbox')->with('message','Support request updated.');
+        $this->validate($request, [
+            'action' => 'nullable|in:update,delete',
+            'status' => 'required_unless:action,delete|in:new,in_progress,resolved,closed,spam',
+            'customer_reply' => 'nullable|string|max:4000',
+            'admin_note' => 'nullable|string|max:3000',
+            'notify_customer' => 'nullable|boolean',
+        ]);
+        $result = $inbox->updateSupportRequest((int) $id, $request->all(), session('admin_display_name', session('admin_name')));
+
+        return Redirect::to($inbox->returnRedirectUrl($request))
+            ->with($result['ok'] ? 'message' : 'exception', $result['message']);
     }
 
     public function manageOrders(Request $request)
