@@ -301,7 +301,15 @@ function template_functions(){
 	});
 	
 	/* ---------- Text editor ---------- */
-	$('.cleditor').cleditor();
+	$('.product-description-editor').cleditor({
+		width: '100%',
+		height: 300,
+		docType: '<!DOCTYPE html>'
+	});
+	$('.cleditor').not('.product-description-editor, .ws-richtext').cleditor({
+		width: '100%',
+		docType: '<!DOCTYPE html>'
+	});
 
 	/* ---------- Specification table paste ---------- */
 	$('#specifications').on('paste', function (event) {
@@ -356,6 +364,7 @@ function template_functions(){
 	$('.ws-richtext').cleditor({
 		width: '100%',
 		height: 240,
+		docType: '<!DOCTYPE html>',
 		controls: 'bold italic underline strikethrough | bullets numbering | outdent indent | alignleft center alignright justify | undo redo | link unlink | removeformat | source'
 	});
 	
@@ -2163,18 +2172,20 @@ function widthFunctions(e) {
     
 	if (winWidth < 980 && winWidth > 767) {
 		
-		if($("#sidebar-left").hasClass("span2")) {
+		if (!$("#sidebar-left .admin-menu").length) {
+			if($("#sidebar-left").hasClass("span2")) {
+				
+				$("#sidebar-left").removeClass("span2");
+				$("#sidebar-left").addClass("span1");
+				
+			}
 			
-			$("#sidebar-left").removeClass("span2");
-			$("#sidebar-left").addClass("span1");
-			
-		}
-		
-		if($("#content").hasClass("span10")) {
-			
-			$("#content").removeClass("span10");
-			$("#content").addClass("span11");
-			
+			if($("#content").hasClass("span10")) {
+				
+				$("#content").removeClass("span10");
+				$("#content").addClass("span11");
+				
+			}
 		}
 		
 		

@@ -1176,8 +1176,15 @@
 }
 @media(max-width:1050px){
   .lt-header-main{
-    grid-template-columns:auto minmax(0,1fr) auto;
-    gap:16px;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:12px 16px;
+  }
+  .lt-header .lt-actions{
+    grid-column:1/-1;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+    gap:12px 14px;
+    margin:0;
   }
 }
 @media(max-width:720px){
@@ -1185,9 +1192,9 @@
     background:linear-gradient(180deg,#0b2742 0%,#091f33 100%);
   }
   .lt-header-main{
-    grid-template-columns:auto auto;
+    grid-template-columns:minmax(0,1fr) auto;
     align-items:center;
-    gap:12px;
+    gap:10px 12px;
     padding:10px 0 12px;
   }
   .lt-header .lt-search{
@@ -1197,16 +1204,18 @@
   .lt-header .lt-actions{
     grid-column:1/-1;
     order:2;
-    justify-content:flex-end;
-    gap:10px;
-    overflow-x:auto;
-    scrollbar-width:none;
-  }
-  .lt-header .lt-actions::-webkit-scrollbar{
-    display:none;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    gap:8px 12px;
+    overflow:visible;
   }
   .lt-header .lt-actions a{
     font-size:11px;
+  }
+  .lt-header .lt-actions .lt-nav-cta{
+    margin-left:auto;
+    padding:7px 11px;
   }
   .lt-header .lt-menu-toggle{
     display:block;
@@ -1275,6 +1284,7 @@
 /* Product description tables: provide a readable fallback while allowing
    safe inline styles copied from Word or another product page to win. */
 .lt-product-description { overflow-x: auto; }
+.lt-product-description p:empty { display: none; margin: 0; }
 .lt-product-description img { max-width: 100%; height: auto; }
 .lt-product-description table, .data-table {
     border-collapse: collapse;

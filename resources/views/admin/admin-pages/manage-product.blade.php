@@ -76,6 +76,7 @@
                     <span id="bulk-product-count" class="muted">0 selected</span>
                 </div>
                 </form>
+                <div class="admin-table-responsive">
                 <table class="table table-striped table-bordered bootstrap-datatable datatable admin-catalog-table admin-product-table">
                     <thead>
                         <tr>
@@ -127,6 +128,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             </div>
         </div><!--/span-->
     </div><!--/row-->

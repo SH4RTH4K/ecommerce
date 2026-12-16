@@ -164,6 +164,260 @@
     body.admin-sidebar-collapsed #sidebar-left.span2{width:72px!important;overflow:visible}body.admin-sidebar-collapsed #content.span10{width:calc(100% - 72px)!important;margin-left:72px!important}body.admin-sidebar-collapsed .ws-savebar{left:72px!important}body.admin-sidebar-collapsed .admin-menu-intro{padding:14px 10px;justify-content:center}body.admin-sidebar-collapsed .admin-menu-brand,body.admin-sidebar-collapsed .admin-menu-search,body.admin-sidebar-collapsed .admin-menu-link>span,body.admin-sidebar-collapsed .admin-menu-link>b,body.admin-sidebar-collapsed .admin-menu-group-toggle>span,body.admin-sidebar-collapsed .admin-menu-chevron{display:none}body.admin-sidebar-collapsed .admin-menu-collapse{position:absolute;top:53px;right:-13px;z-index:2;background:#f5821f;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}body.admin-sidebar-collapsed .admin-menu{padding:30px 9px 20px}body.admin-sidebar-collapsed .admin-menu-link,body.admin-sidebar-collapsed .admin-menu-group-toggle{display:flex!important;justify-content:center;padding:8px}body.admin-sidebar-collapsed .admin-menu-items{display:none!important}body.admin-sidebar-collapsed .admin-menu-group{position:relative}body.admin-sidebar-collapsed .admin-menu-group:hover .admin-menu-items{display:block!important;position:absolute;z-index:50;left:54px;top:0;width:225px;margin:0;padding:8px;background:#102735;border:1px solid rgba(255,255,255,.1);border-radius:9px;box-shadow:8px 12px 30px rgba(0,0,0,.25)}body.admin-sidebar-collapsed .admin-menu-group:hover .admin-menu-items .admin-menu-link{display:grid!important;grid-template-columns:24px minmax(0,1fr) auto!important;justify-content:initial}body.admin-sidebar-collapsed .admin-menu-group:hover .admin-menu-items .admin-menu-link>span,body.admin-sidebar-collapsed .admin-menu-group:hover .admin-menu-items .admin-menu-link>b{display:block}
 }
 
-@media(max-width:767px){.admin-menu-collapse{display:none}.admin-menu-search{margin-top:8px}.admin-menu{max-height:68vh;overflow-y:auto}.admin-menu-intro{padding:13px 15px}.admin-menu-group-toggle{min-height:44px}}
+@media(max-width:767px){.admin-menu-collapse{display:none}.admin-menu-search{margin-top:8px}.admin-menu{max-height:68vh;overflow-y:auto}.admin-menu-intro{padding:13px 15px}.admin-menu-group-toggle{min-height:44px}.sidebar-nav.nav-collapse{min-height:0!important}#sidebar-left{min-height:0}}
 
 @media(max-width:1100px){.admin-storefront-link strong{display:none}.admin-storefront-link .btn{padding-left:10px;padding-right:10px}}
+
+/* Tablet layout fix: prevent legacy style-responsive.css 8.334% sidebar rule from colliding with modern menu */
+@media (min-width: 768px) and (max-width: 979px) {
+    #sidebar-left,
+    #sidebar-left.span1,
+    #sidebar-left.span2 {
+        position: fixed !important;
+        top: 40px;
+        bottom: 0;
+        left: 0;
+        width: 228px !important;
+        margin: 0 !important;
+        overflow-y: auto;
+    }
+
+    #content,
+    #content.span10,
+    #content.span11 {
+        box-sizing: border-box;
+        width: calc(100% - 228px) !important;
+        margin: 0 0 0 228px !important;
+        padding: 18px !important;
+    }
+
+    body.admin-sidebar-collapsed #sidebar-left,
+    body.admin-sidebar-collapsed #sidebar-left.span1,
+    body.admin-sidebar-collapsed #sidebar-left.span2 {
+        width: 72px !important;
+        overflow: visible;
+    }
+
+    body.admin-sidebar-collapsed #content,
+    body.admin-sidebar-collapsed #content.span10,
+    body.admin-sidebar-collapsed #content.span11 {
+        width: calc(100% - 72px) !important;
+        margin-left: 72px !important;
+    }
+}
+
+/* Unified Add/Edit Product form styling and multi-screen responsiveness */
+.product-form-page .box-content {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.product-form-fieldset .control-group,
+.product-form-fieldset .controls {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.product-form-fieldset input.span6,
+.product-form-fieldset select.span6,
+.product-form-fieldset textarea.span6,
+.product-form-fieldset .product-code-preview-box,
+.product-form-fieldset .product-description-editor-wrap {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.product-form-fieldset .product-wide-input {
+    width: min(100%, 660px);
+}
+
+.product-form-fieldset .chzn-container {
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+.product-form-fieldset .chzn-container .chzn-drop {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.product-form-fieldset .cleditorMain {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin-bottom: 8px;
+}
+
+.product-form-fieldset .cleditorMain iframe,
+.product-form-fieldset .cleditorMain textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.spec-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 6px;
+}
+
+.spec-preview-box {
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid #d7e3ea;
+    border-radius: 6px;
+    background: #fff;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.spec-preview-table {
+    width: 100%;
+    margin: 0;
+    background: #fff;
+}
+
+.spec-preview-table th {
+    width: 32%;
+    color: #526b7d;
+    background: #f9fbfc;
+}
+
+.spec-preview-table tr.spec-preview-section th {
+    width: 100%;
+    background: #eef4fa;
+    color: #164b6b;
+    font-weight: 700;
+}
+
+.product-current-image {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+}
+
+.product-gallery-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.product-gallery-item {
+    position: relative;
+    margin: 0;
+    border: 1px solid #ddd;
+    padding: 6px;
+    border-radius: 4px;
+    background: #fff;
+    text-align: center;
+}
+
+.product-gallery-item img {
+    display: block;
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+}
+
+.product-gallery-item span {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+.product-preview-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.product-preview-thumb {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.product-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+@media (max-width: 979px) {
+    .product-form-fieldset .control-label {
+        width: 135px;
+    }
+
+    .product-form-fieldset .controls {
+        margin-left: 150px;
+    }
+
+    .product-form-fieldset .form-actions {
+        padding-left: 150px;
+    }
+
+    .product-form-fieldset input.span6,
+    .product-form-fieldset select.span6,
+    .product-form-fieldset textarea.span6,
+    .product-form-fieldset .chzn-container {
+        width: 100% !important;
+    }
+}
+
+@media (max-width: 767px) {
+    /* Override style-forms.css desktop offsets (loaded after bootstrap-responsive.min.css) */
+    .form-horizontal .control-group,
+    .product-form-fieldset .control-group {
+        margin-bottom: 14px;
+    }
+
+    .form-horizontal .control-label,
+    .product-form-fieldset .control-label {
+        float: none !important;
+        width: auto !important;
+        padding-top: 0 !important;
+        margin-bottom: 6px !important;
+        text-align: left !important;
+    }
+
+    .form-horizontal .controls,
+    .product-form-fieldset .controls {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .form-horizontal .form-actions,
+    .product-form-fieldset .form-actions {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .product-form-fieldset input[type="text"],
+    .product-form-fieldset input[type="number"],
+    .product-form-fieldset input[type="file"],
+    .product-form-fieldset select,
+    .product-form-fieldset textarea,
+    .product-form-fieldset .chzn-container,
+    .product-form-fieldset .cleditorMain,
+    .product-form-fieldset .product-code-preview-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .product-form-actions .btn {
+        flex: 1 1 auto;
+        text-align: center;
+    }
+}

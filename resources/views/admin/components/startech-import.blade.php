@@ -63,7 +63,7 @@
 .sti-source{margin:8px 0 0;color:#516571;font-size:12px}
 .sti-source a{color:#17618d;text-decoration:none;font-weight:700}
 .sti-source a:hover{text-decoration:underline}
-.sti-source-form{margin-top:12px;display:grid;gap:6px;max-width:640px}
+.sti-source-form{margin:12px 0 16px;display:grid;gap:6px;max-width:640px}
 .sti-source-form label{font-weight:700;color:#234861;font-size:12px}
 .sti-source-input{width:100%;box-sizing:border-box;height:40px;border:1px solid #c9d8e0;border-radius:9px;padding:0 12px;background:#fff;color:#16384f;font-size:13px}
 .sti-source-input:focus{outline:none;border-color:#f5821f;box-shadow:0 0 0 3px rgba(245,130,31,.14)}

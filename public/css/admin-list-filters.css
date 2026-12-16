@@ -13,15 +13,19 @@
 .admin-bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border:1px solid #e1e8ed;border-radius:7px;background:#fbfcfd}
 .admin-bulk-actions .btn{margin:0}
 .admin-bulk-actions .muted{margin-left:auto;white-space:nowrap}
+.admin-table-responsive{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-filtered-list .dataTables_length select{width:auto!important;min-width:72px}
 .admin-catalog-table{width:100%!important;margin:0;table-layout:fixed}
 .admin-catalog-table th{color:#334f62;background:#f4f7f9;vertical-align:middle}
 .admin-catalog-table td{vertical-align:middle;overflow-wrap:anywhere}
 .admin-catalog-table .admin-select-column{width:34px;text-align:center}
-.admin-catalog-table .admin-col-id{width:46px}
-.admin-catalog-table .admin-col-regular-price,.admin-catalog-table .admin-col-offer-price{width:88px}
-.admin-catalog-table .admin-col-image{width:72px}
-.admin-catalog-table .admin-col-status{width:82px}
-.admin-catalog-table .admin-col-actions{width:118px}
+.admin-catalog-table .admin-col-id{width:48px}
+.admin-catalog-table .admin-col-code{width:128px}
+.admin-catalog-table .admin-col-barcode{width:105px}
+.admin-catalog-table .admin-col-regular-price,.admin-catalog-table .admin-col-offer-price{width:84px}
+.admin-catalog-table .admin-col-image{width:68px}
+.admin-catalog-table .admin-col-status{width:88px}
+.admin-catalog-table .admin-col-actions{width:114px}
 .admin-catalog-table .admin-id-cell{color:#657b89;font-variant-numeric:tabular-nums}
 .admin-catalog-table .admin-product-name{color:#273f50;font-weight:600;line-height:1.4;text-align:left}
 .admin-catalog-table .admin-code-cell{color:#536b7a;font-family:Consolas,"Liberation Mono",monospace;font-size:12px;text-align:left}
@@ -37,4 +41,4 @@
 .admin-list-filters+.admin-bulk-actions{margin-top:0!important}
 @media(max-width:1150px){.admin-product-table .admin-col-barcode{display:none}}
 @media(max-width:900px){.admin-list-filters{grid-template-columns:1fr 1fr}.admin-list-filters .admin-filter-search{grid-column:1/-1}.admin-product-table .admin-col-id,.admin-product-table .admin-col-code,.admin-product-table .admin-col-regular-price{display:none}}
-@media(max-width:700px){.admin-list-filters{grid-template-columns:1fr;padding:14px}.admin-list-filters .admin-filter-search{grid-column:auto}.admin-filter-footer{align-items:stretch;flex-direction:column}.admin-filter-actions{width:100%}.admin-filter-actions .btn{flex:1;text-align:center}.admin-bulk-actions .muted{width:100%;margin-left:0}.admin-bulk-actions .btn{flex:1}.admin-product-table .admin-col-image{display:none}.admin-catalog-table .admin-col-actions{width:112px}}
+@media(max-width:700px){.admin-list-filters{grid-template-columns:1fr;padding:14px}.admin-list-filters .admin-filter-search{grid-column:auto}.admin-filter-footer{align-items:stretch;flex-direction:column}.admin-filter-actions{width:100%}.admin-filter-actions .btn{flex:1;text-align:center}.admin-bulk-actions .muted{width:100%;margin-left:0}.admin-bulk-actions .btn{flex:1}.admin-product-table{table-layout:auto!important;min-width:500px}.admin-product-table .admin-col-image{display:none}.admin-product-table .admin-product-name{min-width:170px}.admin-catalog-table .admin-col-actions{width:108px}}

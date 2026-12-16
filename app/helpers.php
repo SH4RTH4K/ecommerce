@@ -382,3 +382,103 @@ if (! function_exists('product_description_html')) {
         return $html;
     }
 }
+
+if (! function_exists('format_specifications_for_editor')) {
+    /**
+     * Format stored specification sections/rows into canonical editor text
+     * that round-trips cleanly through SuperAdminController::parseSpecifications().
+     */
+    function format_specifications_for_editor($specifications): string
+    {
+        if (is_string($specifications)) {
+            $decoded = json_decode($specifications, true);
+            $specifications = json_last_error() === JSON_ERROR_NONE ? $decoded : null;
+        }
+
+        if (! is_array($specifications) || $specifications === []) {
+            return '';
+        }
+
+        $formatValueLines = static function ($value): array {
+            if (is_array($value)) {
+                $flat = [];
+                array_walk_recursive($value, static function ($item) use (&$flat) {
+                    $flat[] = (string) $item;
+                });
+                $raw = implode("\n", $flat);
+            } else {
+                $raw = (string) $value;
+            }
+
+            $lines = [];
+            foreach (preg_split('/\r\n|\r|\n/', $raw) ?: [] as $line) {
+                $trimmed = trim($line);
+                if ($trimmed !== '') {
+                    $lines[] = $trimmed;
+                }
+            }
+
+            return $lines;
+        };
+
+        $formatRow = static function ($label, $value) use ($formatValueLines): string {
+            $labelText = trim((string) $label);
+            if ($labelText === '') {
+                return '';
+            }
+
+            $lines = $formatValueLines($value);
+            if ($lines === []) {
+                return $labelText.': ';
+            }
+
+            $first = array_shift($lines);
+            $formatted = $labelText.': '.$first;
+            foreach ($lines as $continuation) {
+                $formatted .= "\n    ".$continuation;
+            }
+
+            return $formatted;
+        };
+
+        $blocks = [];
+        $flatRows = [];
+
+        foreach ($specifications as $label => $value) {
+            if (is_array($value)) {
+                if ($flatRows !== []) {
+                    $blocks[] = implode("\n", $flatRows);
+                    $flatRows = [];
+                }
+
+                $sectionName = trim(trim((string) $label), "[] \t\r\n");
+                $sectionLines = [];
+                if ($sectionName !== '') {
+                    $sectionLines[] = '['.$sectionName.']';
+                }
+
+                foreach ($value as $itemLabel => $itemValue) {
+                    $row = $formatRow($itemLabel, $itemValue);
+                    if ($row !== '') {
+                        $sectionLines[] = $row;
+                    }
+                }
+
+                if ($sectionLines !== []) {
+                    $blocks[] = implode("\n", $sectionLines);
+                }
+            } else {
+                $row = $formatRow($label, $value);
+                if ($row !== '') {
+                    $flatRows[] = $row;
+                }
+            }
+        }
+
+        if ($flatRows !== []) {
+            $blocks[] = implode("\n", $flatRows);
+        }
+
+        return implode("\n\n", $blocks);
+    }
+}

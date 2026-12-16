@@ -976,6 +976,7 @@ class SuperAdminController extends Controller {
                 ->get();
         $sub_category = DB::table('sub_category')
                 ->whereNull('deleted_at')
+                ->orderBy('sub_category_name', 'asc')
                 ->get();
         $companies = DB::table('companies')->orderBy('name')->get();
         $branches = DB::table('inventory_locations')->where('type', 'branch')->where('is_active', 1)->orderBy('name')->get();
@@ -983,7 +984,8 @@ class SuperAdminController extends Controller {
         $productSeries = DB::table('product_series as s')->leftJoin('manufacturer as m','m.manufacturer_id','=','s.manufacturer_id')->whereNull('s.deleted_at')->whereNull('m.deleted_at')->select('s.*','m.company_id','m.manufacturer_name as brand_name')->where('s.is_active',1)->orderBy('s.name')->get();
         $catalogAttributes = DB::table('catalog_attributes')->orderBy('category_id')->orderBy('display_order')->get()->groupBy('category_id');
         $specificationTemplates = config('catalog_specification_templates', []);
-        $productCodeConfiguration = app(ProductCodeGenerator::class)->resolveConfiguration([]);
+        $productCodeConfiguration = app(ProductCodeGenerator::class)->resolveConfiguration([])
+            ?: ProductCodeConfiguration::with('components')->forType('product')->where('is_active', 1)->orderByDesc('id')->first();
         $productCodeSnapshot = $productCodeConfiguration ? app(ProductCodeGenerator::class)->snapshot($productCodeConfiguration) : null;
         $home = view('admin.admin-pages.add-product')
                 ->with('category', $category)
@@ -1006,6 +1008,16 @@ class SuperAdminController extends Controller {
             'barcode' => $request->filled('barcode') ? trim($request->barcode) : null,
             'product_code' => $request->filled('product_code') ? trim($request->product_code) : trim((string) $request->input('sku', '')),
         ]);
+        if ($request->filled('sub_category_id')) {
+            $parentCategoryId = DB::table('sub_category')
+                ->where('sub_category_id', (int) $request->sub_category_id)
+                ->whereNull('deleted_at')
+                ->value('category_id');
+
+            if ($parentCategoryId) {
+                $request->merge(['category_id' => (int) $parentCategoryId]);
+            }
+        }
         $this->validate($request, [
             'barcode' => 'nullable|string|max:64|unique:product,barcode',
             'company_id' => 'nullable|integer|exists:companies,id',
@@ -1083,7 +1095,7 @@ class SuperAdminController extends Controller {
             'series_id' => $request->filled('product_series_id') ? (int) $request->product_series_id : null,
             'industry_profile' => $request->industry_profile,
         ];
-        $configuration = $generator->resolveConfiguration($context) ?: ProductCodeConfiguration::with('components')->where('is_active', 1)->orderByDesc('id')->first();
+        $configuration = $generator->resolveConfiguration($context) ?: ProductCodeConfiguration::with('components')->forType('product')->where('is_active', 1)->orderByDesc('id')->first();
         $manualProductCode = trim((string) $request->input('product_code', $request->input('sku', '')));
         $productCode = null;
         if ($manualProductCode !== '' && $configuration && ((bool) $configuration->allow_manual_override || ! (bool) $configuration->auto_generate) && $this->adminHasPermission('override_product_code')) {
@@ -1162,6 +1174,9 @@ class SuperAdminController extends Controller {
             ]);
         }
 
+        Cache::forget('mega-menu-tree');
+        Cache::forget('storefront-navbar-tree');
+        Cache::forget('xml-sitemap');
         Session::put('message', 'Save Product Successfully');
         return Redirect::to('/add-product');
     }
@@ -1178,6 +1193,7 @@ class SuperAdminController extends Controller {
                 ->get();
         $sub_category = DB::table('sub_category')
                 ->whereNull('deleted_at')
+                ->orderBy('sub_category_name', 'asc')
                 ->get();
         $companies = DB::table('companies')->orderBy('name')->get();
         $branches = DB::table('inventory_locations')->where('type', 'branch')->where('is_active', 1)->orderBy('name')->get();
@@ -1195,7 +1211,7 @@ class SuperAdminController extends Controller {
             'subcategory_id' => $product_info->sub_category ?? null,
             'manufacturer_id' => $product_info->manufacturer_id ?? null,
             'series_id' => $product_info->product_series_id ?? null,
-        ]);
+        ]) ?: ProductCodeConfiguration::with('components')->forType('product')->where('is_active', 1)->orderByDesc('id')->first();
         $productCodeSnapshot = $productCodeConfiguration ? app(ProductCodeGenerator::class)->snapshot($productCodeConfiguration) : null;
         $edit_product = view('admin.admin-pages.edit-product')
                 ->with('product_info', $product_info)
@@ -1223,18 +1239,33 @@ class SuperAdminController extends Controller {
             'barcode' => $request->filled('barcode') ? trim($request->barcode) : null,
             'product_code' => $request->filled('product_code') ? trim($request->product_code) : trim((string) $request->input('sku', '')),
         ]);
+        // A subcategory owns its parent category. Merge before validation so
+        // submitting a subcategory always resolves its authoritative category.
+        if ($request->filled('sub_category_id')) {
+            $parentCategoryId = DB::table('sub_category')
+                ->where('sub_category_id', (int) $request->sub_category_id)
+                ->whereNull('deleted_at')
+                ->value('category_id');
+
+            if ($parentCategoryId) {
+                $request->merge(['category_id' => (int) $parentCategoryId]);
+            }
+        }
         $this->validate($request, [
             'barcode' => 'nullable|string|max:64|unique:product,barcode,'.$id,
             'company_id' => 'nullable|integer|exists:companies,id',
             'branch_id' => 'nullable|integer|exists:inventory_locations,id',
             'product_code' => 'nullable|string|max:100',
+            'product_code_reason' => 'nullable|string|max:255',
             'product_id' => 'nullable|string|max:255',
+            'publication_status' => 'required|boolean',
             'category_id' => 'required|integer|exists:category,category_id',
             'sub_category_id' => 'nullable|integer|exists:sub_category,sub_category_id',
             'regular_price' => 'required|numeric|min:0',
             'offer_price' => 'nullable|numeric|min:0',
             'purchase_price' => 'required|numeric|min:0',
             'product_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'remove_product_image' => 'nullable|boolean',
             'gallery_images' => 'nullable|array|max:10',
             'gallery_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_gallery_images' => 'nullable|array',
@@ -1251,18 +1282,6 @@ class SuperAdminController extends Controller {
             'lots.*.manufactured_at' => 'nullable|date', 'lots.*.expires_at' => 'nullable|date|after_or_equal:lots.*.manufactured_at',
             'lots.*.quantity' => 'nullable|integer|min:0', 'lots.*.supplier_reference' => 'nullable|string|max:255',
         ]);
-
-        // A subcategory owns its parent category. This prevents stale legacy
-        // category values from being submitted when the UI is locked.
-        if ($request->filled('sub_category_id')) {
-            $parentCategoryId = DB::table('sub_category')
-                ->where('sub_category_id', (int) $request->sub_category_id)
-                ->value('category_id');
-
-            if ($parentCategoryId) {
-                $request->merge(['category_id' => (int) $parentCategoryId]);
-            }
-        }
 
         $this->validateVariantUniqueness($request, $id);
 
@@ -1326,11 +1345,11 @@ class SuperAdminController extends Controller {
             'series_id' => $request->filled('product_series_id') ? (int) $request->product_series_id : null,
             'industry_profile' => $request->industry_profile,
         ];
-        $configuration = $generator->resolveConfiguration($context) ?: ProductCodeConfiguration::with('components')->where('is_active', 1)->orderByDesc('id')->first();
+        $configuration = $generator->resolveConfiguration($context) ?: ProductCodeConfiguration::with('components')->forType('product')->where('is_active', 1)->orderByDesc('id')->first();
         $requestedCode = trim((string) $request->input('product_code', $request->input('sku', '')));
         $existingCode = trim((string) ($beforeProduct->product_code ?: $beforeProduct->sku ?: $beforeProduct->product_id ?: ''));
         $productCode = $existingCode;
-        $historyReason = trim((string) $request->input('product_code_reason', 'Product code updated'));
+        $historyReason = trim((string) $request->input('product_code_reason', '')) ?: 'Product code updated';
         $canRegenerate = $configuration && (bool) $configuration->allow_regeneration && $this->adminHasPermission('regenerate_product_code');
         $canManualOverride = $configuration && ((bool) $configuration->allow_manual_override || ! (bool) $configuration->auto_generate) && $this->adminHasPermission('override_product_code');
 
@@ -1385,13 +1404,17 @@ class SuperAdminController extends Controller {
         $data['purchase_price'] = max(0,(float)$request->purchase_price);
         $data['top_product'] = $request->has('top_product') ? 1 : 0;
         $data['is_new_arrival'] = $request->has('is_new_arrival') ? 1 : 0;
+        $data['publication_status'] = (int) $request->publication_status;
         $data['product_condition'] = $request->product_condition;
         $data['stock_quantity'] = max(0, (int) $request->stock_quantity);
         $data['warranty'] = $request->warranty;
         $data['seo_title'] = $request->seo_title;
         $data['seo_description'] = $request->seo_description;
+        $removePrimaryImage = ! $newProductImage && $request->boolean('remove_product_image');
         if ($newProductImage) {
             $data['product_image'] = $newProductImage;
+        } elseif ($removePrimaryImage) {
+            $data['product_image'] = 'asset/front-end/img/home/pic 1.jpg';
         }
 
         try {
@@ -1430,14 +1453,20 @@ class SuperAdminController extends Controller {
             ]);
         }
 
-        if ($newProductImage) {
+        if ($newProductImage || $removePrimaryImage) {
             $this->deleteOwnedProductImage($beforeProduct->product_image);
         }
         foreach ($removeGallery as $removedImage) {
             $this->deleteOwnedProductImage($removedImage);
         }
         if ($data['product_condition'] === 'In Stock' && (!$beforeProduct || $beforeProduct->product_condition !== 'In Stock')) app(\App\Services\StockAlertService::class)->process($id);
+        Cache::forget('mega-menu-tree');
+        Cache::forget('storefront-navbar-tree');
+        Cache::forget('xml-sitemap');
         Session::put('message', 'Update Product Successfully');
+        if ($request->input('submit_action') === 'continue') {
+            return Redirect::to('/edit-product/'.$id);
+        }
         return Redirect::to('/manage-product');
     }
     
