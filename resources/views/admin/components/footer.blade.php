@@ -1,8 +1,6 @@
-<footer>
-
-    <p>
-        <span style="text-align:left;float:left">&copy; 2018 Experttechbd</span>
-
+<footer class="admin-footer">
+    <p class="admin-footer-inner">
+        <span>&copy; {{ date('Y') }} {{ $brandName }}</span>
+        <span class="admin-footer-note">Store Administration Panel</span>
     </p>
-
 </footer>
